@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Tienes una historia especial! ✨</title>
+
+  <meta property="og:title" content="💌 ¡Tienes una historia especial!" />
+  <meta property="og:description" content="Desliza hacia abajo para descubrir tu sorpresa y abrir tu carta 💛" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1513151233558-d860c5398176?w=800" />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra de progreso superior -->
+  <div id="scroll-progress" class="scroll-progress"></div>
+
+  <!-- Lienzo de partículas y chispas -->
+  <canvas id="particles-canvas"></canvas>
+
+  <!-- Audio personalizado (opcional) -->
+  <audio id="bg-audio" loop preload="auto"></audio>
+
+  <!-- Pantalla de inicio (necesaria para activar la música en Chrome) -->
+  <div id="intro-screen" class="intro-screen">
+    <div class="intro-card">
+      <div class="gift-icon">💌</div>
+      <h2 id="intro-title">¡Tienes una historia especial!</h2>
+      <p>Sube el volumen, toca el botón y ve deslizando hacia abajo despacio</p>
+      <button id="open-btn" class="btn-primary pulse">Comenzar historia ✨</button>
+    </div>
+  </div>
+
+  <!-- EXPERIENCIA INTERACTIVA POR ESCENAS (REVERSIBLE AL SUBIR) -->
+  <main id="main-content" class="story-main hidden">
+
+    <!-- ESCENA 1: PORTADA -->
+    <section class="story-stage hero-stage" id="hero-stage">
+      <div class="sticky-viewport">
+        <div class="hero-box" id="hero-box">
+          <span id="badge-occasion" class="badge">🎉 ¡Hoy se celebra!</span>
+          <h1 id="card-title"></h1>
+          <p id="card-subtitle" class="subtitle"></p>
+          <div class="scroll-cue">
+            <span>Desliza hacia abajo para leer la historia</span>
+            <div class="arrow-down">↓</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESCENA 2: CAPÍTULOS DE LA HISTORIA (Se generan dinámicamente) -->
+    <div id="story-chapters"></div>
+
+    <!-- ESCENA 3: RECUERDOS (CARRUSEL DESLIZABLE) -->
+    <section id="collage-section" class="media-stage reveal-reversible">
+      <div class="media-inner">
+        <span class="chapter-kicker">📸 Capítulo de recuerdos</span>
+        <h2>Momentos que guardo con cariño</h2>
+        <p class="swipe-hint">👈 Desliza hacia los lados y toca una foto para verla grande 👉</p>
+
+        <div class="carousel-wrapper">
+          <button id="prev-photo" class="carousel-nav prev" aria-label="Anterior">‹</button>
+          <div id="collage-grid" class="collage-carousel"></div>
+          <button id="next-photo" class="carousel-nav next" aria-label="Siguiente">›</button>
+        </div>
+        <div id="carousel-dots" class="carousel-dots"></div>
+      </div>
+    </section>
+
+    <!-- ESCENA 4: VIDEO (OPCIONAL) -->
+    <section id="video-section" class="media-stage reveal-reversible hidden">
+      <div class="media-inner">
+        <span class="chapter-kicker">🎥 Un detalle en video</span>
+        <h2>Mira esto antes de abrir tu carta</h2>
+        <div id="video-container" class="video-wrapper"></div>
+      </div>
+    </section>
+
+    <!-- ESCENA 5: EL SOBRE Y LA CARTA QUE SE ABRE AL BAJAR (Y SE CIERRA AL SUBIR) -->
+    <section class="envelope-stage" id="envelope-stage">
+      <div class="sticky-viewport envelope-viewport">
+        <p id="envelope-hint" class="envelope-hint">Sigue bajando para abrir tu carta 💌</p>
+
+        <div class="envelope-scene" id="envelope-scene">
+          <!-- Cuerpo del sobre 3D -->
+          <div class="envelope-wrapper" id="envelope-wrapper">
+            <div class="envelope-back"></div>
+            <div class="envelope-pocket"></div>
+            <div class="envelope-flap" id="envelope-flap"></div>
+            <div class="wax-seal" id="wax-seal">💛</div>
+          </div>
+
+          <!-- Hoja de la carta que sale del sobre y se expande -->
+          <article class="letter-sheet" id="letter-sheet">
+            <div class="letter-header">
+              <span class="letter-deco">✨ Para ti ✨</span>
+            </div>
+            <div class="letter-body">
+              <p id="card-message"></p>
+              <div class="signature" id="card-signature"></div>
+            </div>
+            <div class="letter-actions" id="letter-actions">
+              <button id="btn-party-boom" class="btn-party">🎉 ¡Lanzar más fiesta!</button>
+              <div class="share-buttons">
+                <button id="btn-wa-share" class="btn-whatsapp">📲 Compartir en WhatsApp</button>
+                <button id="btn-copy-public" class="btn-secondary">🔗 Copiar enlace</button>
+              </div>
+              <span id="public-copy-msg" class="copy-toast hidden">¡Enlace copiado! Pégalo en tu estado de WhatsApp ✨</span>
+              <p class="rewind-tip">⬆️ Sube despacio si quieres volver a cerrar la carta y ver la historia de nuevo</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Visor de fotos ampliadas -->
+  <div id="lightbox" class="lightbox hidden">
+    <span id="close-lightbox" class="close-btn">&times;</span>
+    <img id="lightbox-img" src="" alt="Foto ampliada" />
+  </div>
+
+  <!-- Botones flotantes -->
+  <button id="music-toggle" class="music-fab hidden" title="Activar / Pausar música">🎵</button>
+  <button id="admin-trigger" class="admin-fab" title="Modo Administrador">⚙️</button>
+
+  <!-- Panel Administrador -->
+  <div id="admin-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🛠️ Panel Administrador</h2>
+        <button id="close-admin" class="close-icon">&times;</button>
+      </div>
+
+      <form id="admin-form" class="admin-form">
+        <div class="form-group">
+          <label>Etiqueta superior (Ocasión)</label>
+          <input type="text" id="inp-badge" placeholder="Ej: 🎉 ¡Feliz Cumpleaños!" />
+        </div>
+
+        <div class="form-group">
+          <label>Título de portada</label>
+          <input type="text" id="inp-title" required />
+        </div>
+
+        <div class="form-group">
+          <label>Subtítulo de portada</label>
+          <input type="text" id="inp-subtitle" />
+        </div>
+
+        <div class="form-group">
+          <label>Capítulos de la historia (uno por línea: Título | Texto)</label>
+          <textarea id="inp-chapters" rows="4" placeholder="Capítulo 1 | Texto bonito..."></textarea>
+          <small>Usa el símbolo <code>|</code> para separar el título del texto en cada escena.</small>
+        </div>
+
+        <div class="form-group">
+          <label>Carta final (lo que sale del sobre)</label>
+          <textarea id="inp-message" rows="5" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Firma de la carta</label>
+          <input type="text" id="inp-signature" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Color principal</label>
+            <input type="color" id="inp-primary" />
+          </div>
+          <div class="form-group">
+            <label>Color de fondo</label>
+            <input type="color" id="inp-bg" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Efecto de lluvia / animación</label>
+          <select id="inp-effect">
+            <option value="hearts">❤️ Lluvia de Corazones</option>
+            <option value="roses">🌹 Lluvia de Rosas</option>
+            <option value="stars">✨ Lluvia de Estrellas</option>
+            <option value="circles">🫧 Círculos / Burbujas</option>
+            <option value="confetti">🎉 Confeti de Fiesta</option>
+            <option value="none">🚫 Sin efecto</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Música de fondo</label>
+          <select id="inp-music-mode">
+            <option value="builtin">🎹 Melodía de Cumpleaños integrada</option>
+            <option value="custom">🎵 Canción propia (MP3 / Galería)</option>
+            <option value="none">🔇 Sin música</option>
+          </select>
+          <div id="custom-music-row" class="video-input-row hidden" style="margin-top: 6px;">
+            <input type="text" id="inp-music-url" placeholder="Link .mp3 o sube desde tu celular..." />
+            <input type="file" id="inp-music-file" accept="audio/*" class="hidden" />
+            <button type="button" id="btn-pick-music" class="btn-upload-small">🎵 Audio</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Fotos del Carrusel</label>
+          <div id="admin-photos-preview" class="admin-thumbs"></div>
+          <input type="file" id="inp-photo-file" accept="image/*" multiple class="hidden" />
+          <button type="button" id="btn-pick-photos" class="btn-upload">
+            🖼️ Elegir fotos de mi galería
+          </button>
+          <small id="upload-status" class="upload-status"></small>
+        </div>
+
+        <div class="form-group">
+          <label>Video (Opcional)</label>
+          <div class="video-input-row">
+            <input type="text" id="inp-video" placeholder="Link de YouTube o sube un video..." />
+            <input type="file" id="inp-video-file" accept="video/*" class="hidden" />
+            <button type="button" id="btn-pick-video" class="btn-upload-small">🎥 Galería</button>
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="btn-primary">👀 Aplicar Vista Previa</button>
+          <button type="button" id="btn-share-link" class="btn-secondary">🔗 Copiar Link Compartible</button>
+          <button type="button" id="btn-reset" class="btn-danger">🔄 Restaurar</button>
+        </div>
+
+        <div id="share-feedback" class="feedback hidden"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
