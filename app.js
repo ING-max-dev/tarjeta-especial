@@ -3,34 +3,38 @@
 // ==========================================
 const ADMIN_PIN = "CREADORDEEVENTOSESPECIALES";
 
-// Opcional (gratis): configura Cloudinary para subir fotos/videos/audios desde galería
+// Cloudinary configurado (fotos, videos, audios y guardado de tarjetas con link corto)
 const CLOUDINARY_CLOUD_NAME = "byjysfkp";
 const CLOUDINARY_UPLOAD_PRESET = "tarjetas_gratis";
 
 const DEFAULT_CONFIG = {
-  badge: "🎉 ¡Feliz Cumpleaños, Tía!",
-  title: "¡Feliz Cumple, Tía Hermosa!",
-  subtitle: "Una historia con sabor a Cartagena y todo el cariño de tu sobrino 💛",
+  badge: "🎂 Edición Especial · 27 Años",
+  title: "¡Feliz Vuelta al Sol, Tía!",
+  subtitle: "Cartagena de Indias · 03.12.1999 · 6:30 a.m.",
   chapters: [
     {
-      title: "Hoy no es un día cualquiera",
-      text: "Hoy celebramos a una mujer firme, alegre y bacana como tú sola. Aunque estemos lejos de la casa, aquí en Cartagena te tengo siempre presente."
+      title: "03 de Diciembre de 1999",
+      text: "A las 6:30 de la mañana, en la Clínica del Seguro Social de Cartagena de Indias, comenzó tu historia y nuestra vida cambió para siempre."
     },
     {
-      title: "38/39 y mejor que nunca",
-      text: "Los años a ti no te pesan, te ponen más sabia, más fuerte y con mejor energía. Que nunca te falte esa sonrisa ni las ganas de disfrutar la vida."
+      title: "27 Años de Pura Luz",
+      text: "El tiempo no te pesa: te hace más sabia, más fuerte y más increíble. Gracias por esa energía bonita que siempre contagias a toda la familia."
+    },
+    {
+      title: "Momentos Inolvidables",
+      text: "Quise reunir aquí algunos recuerdos y un pedacito de todo el cariño que te tenemos, porque te mereces celebrar en grande."
     },
     {
       title: "Antes de abrir tu carta...",
-      text: "Quise juntar unos recuerdos bien bonitos para recordarte lo importante que eres para mí. Sigue bajando despacio."
+      text: "Sube el volumen, respira hondo y lee lo mucho que significas para mí. ¡Feliz cumpleaños, tía!"
     }
   ],
   message:
-    "¡Tía, feliz cumpleaños! Que Dios te bendiga hoy y siempre, que te regale mucha salud, vida, prosperidad y pura alegría.\n\nGracias por estar ahí, por tu cariño y por ser esa tía espectacular que uno siempre presume. Pásala bien sabroso en tu día, baila, disfruta y déjate consentir que te lo mereces todo.\n\n¡Te quiero un montón, tía!",
-  signature: "— Tu sobrino, con todo el cariño 🎂✨",
+    "Tía, hoy no es un día cualquiera. Hoy se cumplen 27 años desde aquel 3 de diciembre de 1999, cuando a las 6:30 de la mañana, en la Clínica del Seguro Social aquí en Cartagena de Indias, llegaste a este mundo. En ese momento nadie se imaginaba todavía la mujer tan increíble en la que te ibas a convertir, ni lo mucho que ibas a significar para cada uno de nosotros.\n\nQuise hacerte este detalle diferente porque a veces el día a día pasa tan rápido que uno se olvida de detenerse a decir lo importante que es alguien. Y la verdad, tía, es que tú ocupas un lugar gigante en mi vida y en mi corazón. Gracias por ser esa tía presente, por cada consejo, por cada risa compartida, por tu forma tan única de ver la vida y por ese cariño sincero que siempre nos regalas sin pedir nada a cambio.\n\nVer cómo has crecido, cómo luchas por tus cosas y la fuerza con la que enfrentas cada etapa me llena de orgullo. Tienes una luz muy bonita, de esas que se notan apenas llegas a un lugar, y qué privilegio tan grande el mío poder llamarte \"tía\" y poder celebrar otro año más a tu lado.\n\nHoy que llegas a tus 27 años, le pido a Dios que te bendiga en grande, que te cuide cada paso, que te regale salud, paz en tu corazón y que te cumpla hasta esos sueños que todavía guardas en silencio. Nunca dudes de lo valiosa que eres ni de todo lo que mereces, porque mereces cosas bonitas, gente que te cuide y momentos que te hagan sonreír con el alma.\n\nDisfruta tu día al máximo, ríete fuerte, déjate consentir y guarda este pequeño regalo para que cada vez que lo abras recuerdes lo mucho que te quiere tu sobrino.\n\n¡Feliz cumpleaños, tía! Que sean muchos años más celebrando tu vida. 💛",
+  signature: "— Con todo mi cariño, tu sobrino Andrés 💛✨",
   primaryColor: "#e11d48",
   bgColor: "#fff1f2",
-  effect: "hearts",
+  effect: "festive",
   musicMode: "builtin",
   musicUrl: "",
   photos: [
@@ -43,6 +47,17 @@ const DEFAULT_CONFIG = {
 
 let currentConfig = { ...DEFAULT_CONFIG };
 let draftPhotos = [];
+let lastSavedSignature = "";
+let lastSavedUrl = "";
+
+// Agregar opción combinada (Corazones, Rosas y Brillitos) al selector del panel admin
+const effectSelectEl = document.getElementById("inp-effect");
+if (effectSelectEl && !effectSelectEl.querySelector('option[value="festive"]')) {
+  const opt = document.createElement("option");
+  opt.value = "festive";
+  opt.textContent = "❤️🌹✨ Corazones, Rosas y Brillitos";
+  effectSelectEl.prepend(opt);
+}
 
 // ==========================================
 // UTILIDADES MATEMÁTICAS PARA SCROLL REVERSIBLE
@@ -59,7 +74,7 @@ function getStageProgress(el) {
 }
 
 // ==========================================
-// SUBIDA A CLOUDINARY
+// SUBIDA A CLOUDINARY (Media + Guardado de Tarjeta JSON)
 // ==========================================
 async function uploadToCloud(file) {
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
@@ -78,8 +93,55 @@ async function uploadToCloud(file) {
   return { url: data.secure_url, isLocalOnly: false };
 }
 
+async function saveConfigToCloud(cfg) {
+  const baseUrl = `${window.location.origin}${window.location.pathname}`;
+  const sig = JSON.stringify(cfg);
+
+  // Si ya guardamos exactamente esta misma configuración, reutilizar el link
+  if (sig === lastSavedSignature && lastSavedUrl) {
+    return lastSavedUrl;
+  }
+
+  // Intentar guardar como archivo JSON en Cloudinary para generar un link súper corto
+  if (CLOUDINARY_CLOUD_NAME && CLOUDINARY_UPLOAD_PRESET) {
+    try {
+      const jsonFile = new File([sig], "tarjeta.json", { type: "application/json" });
+      const formData = new FormData();
+      formData.append("file", jsonFile);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/raw/upload`,
+        { method: "POST", body: formData }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        const prefix = `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/raw/upload/`;
+        const shortPath = data.secure_url.startsWith(prefix)
+          ? data.secure_url.slice(prefix.length)
+          : data.secure_url;
+
+        const shortUrl = `${baseUrl}?c=${encodeURIComponent(shortPath)}`;
+        lastSavedSignature = sig;
+        lastSavedUrl = shortUrl;
+        return shortUrl;
+      }
+    } catch (err) {
+      console.warn("No se pudo guardar en Cloudinary raw, usando respaldo en URL:", err);
+    }
+  }
+
+  // Respaldo automático si Cloudinary raw no responde
+  const encoded = encodeConfig(cfg);
+  const fallbackUrl = `${baseUrl}?d=${encoded}`;
+  lastSavedSignature = sig;
+  lastSavedUrl = fallbackUrl;
+  return fallbackUrl;
+}
+
 // ==========================================
-// CODIFICACIÓN SEGURA EN URL
+// CODIFICACIÓN SEGURA Y CARGA INICIAL
 // ==========================================
 function encodeConfig(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -100,12 +162,38 @@ function decodeConfig(str) {
   }
 }
 
-function loadInitialConfig() {
+async function loadInitialConfig() {
   const params = new URLSearchParams(window.location.search);
+  const cloudParam = params.get("c");
   const dataParam = params.get("d");
+
+  if (cloudParam) {
+    try {
+      const jsonUrl = cloudParam.startsWith("http")
+        ? cloudParam
+        : `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/raw/upload/${cloudParam}`;
+      const res = await fetch(jsonUrl);
+      if (res.ok) {
+        const parsed = await res.json();
+        if (parsed) {
+          currentConfig = { ...DEFAULT_CONFIG, ...parsed };
+          lastSavedSignature = JSON.stringify(currentConfig);
+          lastSavedUrl = window.location.href;
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn("Error cargando tarjeta guardada:", err);
+    }
+  }
+
   if (dataParam) {
     const parsed = decodeConfig(dataParam);
-    if (parsed) currentConfig = { ...DEFAULT_CONFIG, ...parsed };
+    if (parsed) {
+      currentConfig = { ...DEFAULT_CONFIG, ...parsed };
+      lastSavedSignature = JSON.stringify(currentConfig);
+      lastSavedUrl = window.location.href;
+    }
   }
 }
 
@@ -359,7 +447,7 @@ function updateScrollStory() {
   const globalProgress = docHeight > 0 ? clamp(scrollTop / docHeight) : 0;
   progressBar.style.transform = `scaleX(${globalProgress})`;
 
-  // 1. PORTADA: se aleja y desvanece al bajar; vuelve al subir
+  // 1. PORTADA
   const heroP = getStageProgress(heroStage);
   const heroScale = lerp(1, 0.86, heroP);
   const heroY = lerp(0, -55, heroP);
@@ -367,7 +455,7 @@ function updateScrollStory() {
   heroBox.style.transform = `translate3d(0, ${heroY}px, 0) scale(${heroScale})`;
   heroBox.style.opacity = heroOp;
 
-  // 2. CAPÍTULOS: entran al bajar, se quedan centrados, salen al seguir bajando (y se invierten al subir)
+  // 2. CAPÍTULOS
   document.querySelectorAll(".chapter-stage").forEach((stage) => {
     const p = getStageProgress(stage);
     const card = stage.querySelector(".chapter-card");
@@ -382,7 +470,7 @@ function updateScrollStory() {
     card.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
   });
 
-  // 3. SECCIONES DE MEDIOS (Carrusel y Video): aparecen al bajar, se repliegan al subir
+  // 3. SECCIONES DE MEDIOS
   document.querySelectorAll(".reveal-reversible:not(.hidden)").forEach((sec) => {
     const rect = sec.getBoundingClientRect();
     const inner = sec.querySelector(".media-inner");
@@ -391,36 +479,28 @@ function updateScrollStory() {
     inner.style.transform = `translate3d(0, ${lerp(45, 0, enter)}px, 0) scale(${lerp(0.95, 1, enter)})`;
   });
 
-  // 4. SOBRE 3D Y CARTA FINAL (Completamente reversible)
+  // 4. SOBRE 3D Y CARTA FINAL
   const envP = getStageProgress(envelopeStage);
 
-  // Fase A (0.00 -> 0.22): El sobre sube y se posiciona
   const lift = rangeProgress(envP, 0.0, 0.22);
-  // Fase B (0.20 -> 0.48): Se quita el sello y se abre la solapa 3D
   const flapOpen = rangeProgress(envP, 0.2, 0.48);
-  // Fase C (0.46 -> 0.82): Sale la carta y se expande a tamaño lectura
   const letterOut = rangeProgress(envP, 0.46, 0.82);
-  // Fase D (0.80 -> 0.96): Aparecen los botones de fiesta y compartir
   const actionsIn = rangeProgress(envP, 0.8, 0.96);
 
-  // Movimiento del sobre (entra arriba y luego baja suavemente para dejar leer la carta)
   const envY = lerp(60, 0, lift) + lerp(0, 160, letterOut);
   const envScale = lerp(0.85, 1, lift) - lerp(0, 0.14, letterOut);
   const envOp = lerp(0.4, 1, lift) * lerp(1, 0.22, letterOut);
   envelopeWrapper.style.transform = `translate3d(0, ${envY}px, 0) scale(${envScale})`;
   envelopeWrapper.style.opacity = envOp;
 
-  // Apertura 3D de la solapa (0deg cerrado -> 180deg abierto)
   const flapAngle = lerp(0, 180, flapOpen);
   envelopeFlap.style.transform = `rotateX(${flapAngle}deg)`;
   envelopeFlap.style.zIndex = flapOpen > 0.5 ? 10 : 20;
 
-  // Sello de cera desaparece al empezar a abrir
   const sealFade = 1 - rangeProgress(envP, 0.18, 0.34);
   waxSeal.style.opacity = sealFade;
   waxSeal.style.transform = `translate(-50%, -50%) scale(${lerp(0.4, 1, sealFade)})`;
 
-  // Hoja de la carta saliendo y expandiéndose
   const letterY = lerp(70, 0, letterOut);
   const letterScale = lerp(0.42, 1, letterOut);
   const letterOp = rangeProgress(envP, 0.44, 0.62);
@@ -428,10 +508,8 @@ function updateScrollStory() {
   letterSheet.style.opacity = letterOp;
   letterSheet.classList.toggle("is-readable", letterOut > 0.72);
 
-  // Botones dentro de la carta
   letterActions.style.opacity = actionsIn;
 
-  // Mensaje guía arriba del sobre
   if (envP < 0.22) {
     envelopeHint.textContent = "Sigue bajando para abrir tu carta 💌";
     envelopeHint.style.opacity = 1;
@@ -442,7 +520,6 @@ function updateScrollStory() {
     envelopeHint.style.opacity = 1 - rangeProgress(envP, 0.55, 0.72);
   }
 
-  // Explosión de celebración automática al terminar de abrir la carta (se reinicia si subes)
   if (envP > 0.8 && !letterOpenedBurstDone) {
     letterOpenedBurstDone = true;
     spawnBurst(viewW / 2, viewH * 0.28, viewW < 600 ? 20 : 32);
@@ -472,7 +549,7 @@ const ctx = canvas.getContext("2d", { alpha: true });
 let particles = [];
 let burstParticles = [];
 let animationId = null;
-let currentEffect = "hearts";
+let currentEffect = "festive";
 let viewW = window.innerWidth;
 let viewH = window.innerHeight;
 
@@ -502,6 +579,7 @@ function resizeCanvas() {
 resizeCanvas();
 
 const COLORS = ["#e11d48", "#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#8b5cf6"];
+const FESTIVE_EMOJIS = ["❤️", "🌹", "✨"];
 
 function spawnBurst(x, y, amount = 10) {
   const maxAllowed = viewW < 600 ? 40 : 75;
@@ -516,7 +594,8 @@ function spawnBurst(x, y, amount = 10) {
       vy: Math.sin(angle) * speed - 1.4,
       size: Math.random() * 12 + 16,
       life: 1,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      symbol: FESTIVE_EMOJIS[Math.floor(Math.random() * FESTIVE_EMOJIS.length)]
     });
   }
 }
@@ -532,8 +611,9 @@ document.getElementById("btn-party-boom").addEventListener("click", (e) => {
   if (navigator.vibrate) navigator.vibrate([35, 25, 50]);
 });
 
-function drawShape(type, size, color) {
-  if (type === "hearts") ctx.drawImage(getEmojiSprite("❤️"), -size / 2, -size / 2, size, size);
+function drawShape(type, size, color, symbol) {
+  if (type === "festive") ctx.drawImage(getEmojiSprite(symbol || "✨"), -size / 2, -size / 2, size, size);
+  else if (type === "hearts") ctx.drawImage(getEmojiSprite("❤️"), -size / 2, -size / 2, size, size);
   else if (type === "roses") ctx.drawImage(getEmojiSprite("🌹"), -size / 2, -size / 2, size, size);
   else if (type === "stars") ctx.drawImage(getEmojiSprite("✨"), -size / 2, -size / 2, size, size);
   else if (type === "circles") {
@@ -552,7 +632,7 @@ function startParticles(type) {
   if (animationId) cancelAnimationFrame(animationId);
 
   const isMobile = viewW < 600;
-  const count = type === "none" ? 0 : type === "confetti" ? (isMobile ? 28 : 50) : (isMobile ? 14 : 26);
+  const count = type === "none" ? 0 : type === "confetti" ? (isMobile ? 28 : 50) : (isMobile ? 16 : 28);
 
   particles = Array.from({ length: count }, () => ({
     x: Math.random() * viewW,
@@ -563,6 +643,7 @@ function startParticles(type) {
     rotation: Math.random() * Math.PI * 2,
     rotSpeed: (Math.random() - 0.5) * 0.04,
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    symbol: FESTIVE_EMOJIS[Math.floor(Math.random() * FESTIVE_EMOJIS.length)],
     opacity: Math.random() * 0.45 + 0.42
   }));
 
@@ -582,7 +663,7 @@ function startParticles(type) {
       ctx.globalAlpha = p.opacity;
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
-      drawShape(currentEffect, p.size, p.color);
+      drawShape(currentEffect, p.size, p.color, p.symbol);
       ctx.restore();
     }
 
@@ -599,7 +680,7 @@ function startParticles(type) {
       ctx.save();
       ctx.globalAlpha = b.life;
       ctx.translate(b.x, b.y);
-      drawShape(currentEffect === "none" ? "stars" : currentEffect, b.size, b.color);
+      drawShape(currentEffect === "none" ? "festive" : currentEffect, b.size, b.color, b.symbol);
       ctx.restore();
     }
 
@@ -634,7 +715,9 @@ document.getElementById("lightbox").addEventListener("click", (e) => {
 });
 
 document.getElementById("btn-wa-share").addEventListener("click", async () => {
-  const shareUrl = window.location.href;
+  const shareUrl = await saveConfigToCloud(currentConfig);
+  window.history.replaceState({}, "", shareUrl);
+
   const text = `Mira esta historia interactiva tan bonita que me hicieron 🥰💌: `;
   if (navigator.share) {
     try {
@@ -647,8 +730,11 @@ document.getElementById("btn-wa-share").addEventListener("click", async () => {
 
 document.getElementById("btn-copy-public").addEventListener("click", async () => {
   const toast = document.getElementById("public-copy-msg");
+  const shareUrl = await saveConfigToCloud(currentConfig);
+  window.history.replaceState({}, "", shareUrl);
+
   try {
-    await navigator.clipboard.writeText(window.location.href);
+    await navigator.clipboard.writeText(shareUrl);
     toast.classList.remove("hidden");
     setTimeout(() => toast.classList.add("hidden"), 3500);
   } catch {
@@ -824,10 +910,15 @@ function readAdminForm() {
   };
 }
 
-document.getElementById("admin-form").addEventListener("submit", (e) => {
+document.getElementById("admin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   currentConfig = readAdminForm();
   renderCard(currentConfig);
+
+  // Guardar y actualizar la URL de inmediato para que el botón de WhatsApp comparta esta versión
+  const shareUrl = await saveConfigToCloud(currentConfig);
+  window.history.replaceState({}, "", shareUrl);
+
   introScreen.classList.add("hidden");
   mainContent.classList.remove("hidden");
   adminModal.classList.add("hidden");
@@ -850,21 +941,25 @@ document.getElementById("btn-share-link").addEventListener("click", async () => 
     return;
   }
 
+  feedbackBox.textContent = "⏳ Generando enlace corto...";
+  feedbackBox.classList.remove("hidden");
+
   renderCard(currentConfig);
-  const encoded = encodeConfig(currentConfig);
-  const shareUrl = `${window.location.origin}${window.location.pathname}?d=${encoded}`;
+  const shareUrl = await saveConfigToCloud(currentConfig);
+  window.history.replaceState({}, "", shareUrl);
 
   try {
     await navigator.clipboard.writeText(shareUrl);
-    feedbackBox.textContent = "✅ ¡Enlace copiado! Mándalo por WhatsApp y abrirá con tu historia y carta.";
+    feedbackBox.textContent = "✅ ¡Enlace corto copiado! Mándalo por WhatsApp y abrirá exactamente con tus fotos, video y carta.";
   } catch {
     feedbackBox.textContent = `Copia este enlace: ${shareUrl}`;
   }
-  feedbackBox.classList.remove("hidden");
 });
 
 document.getElementById("btn-reset").addEventListener("click", () => {
   currentConfig = { ...DEFAULT_CONFIG };
+  lastSavedSignature = "";
+  lastSavedUrl = "";
   fillAdminForm(currentConfig);
   renderCard(currentConfig);
   window.history.replaceState({}, "", window.location.pathname);
@@ -872,6 +967,8 @@ document.getElementById("btn-reset").addEventListener("click", () => {
   feedbackBox.classList.remove("hidden");
 });
 
-// Inicializar
-loadInitialConfig();
-renderCard(currentConfig);
+// Inicializar (espera a leer la tarjeta guardada si viene por ?c=... o ?d=...)
+(async function initApp() {
+  await loadInitialConfig();
+  renderCard(currentConfig);
+})();
